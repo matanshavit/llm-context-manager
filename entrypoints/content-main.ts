@@ -1,3 +1,4 @@
+import { parseSSEStream, type ParsedSSEContent } from '@/lib/sseParser';
 import type { InterceptedRequest, InterceptedResponse } from '@/lib/types';
 
 export default defineContentScript({
@@ -50,9 +51,21 @@ export default defineContentScript({
         console.log('[LLM Context Manager] Response status:', response.status);
 
         let responseData: unknown = null;
+        let parsedSSEContent: ParsedSSEContent | null = null;
 
         try {
-          if (contentType.includes('application/json')) {
+          if (contentType.includes('text/event-stream')) {
+            // SSE response - parse to extract content
+            const sseText = await clonedResponse.text();
+            parsedSSEContent = parseSSEStream(sseText);
+
+            // Store both raw SSE and parsed content
+            responseData = {
+              _type: 'sse_stream',
+              rawStream: sseText,
+              parsed: parsedSSEContent,
+            };
+          } else if (contentType.includes('application/json')) {
             responseData = await clonedResponse.json();
           } else if (contentType.includes('text/')) {
             responseData = await clonedResponse.text();
@@ -83,6 +96,20 @@ export default defineContentScript({
 
         // Log full response data to main console
         console.log('[LLM Context Manager] Full response data:', responseData);
+
+        // Log parsed SSE content if available
+        if (parsedSSEContent && (parsedSSEContent.hasThinking || parsedSSEContent.hasText)) {
+          console.log('[LLM Context Manager] Parsed SSE content:', {
+            thinking:
+              parsedSSEContent.thinking.substring(0, 100) +
+              (parsedSSEContent.thinking.length > 100 ? '...' : ''),
+            text:
+              parsedSSEContent.text.substring(0, 100) +
+              (parsedSSEContent.text.length > 100 ? '...' : ''),
+            hasThinking: parsedSSEContent.hasThinking,
+            hasText: parsedSSEContent.hasText,
+          });
+        }
 
         // Dispatch CustomEvent with intercepted data
         document.dispatchEvent(
@@ -145,7 +172,18 @@ export default defineContentScript({
             let responseData: unknown = null;
 
             try {
-              if (contentType.includes('application/json')) {
+              if (contentType.includes('text/event-stream')) {
+                // SSE response - parse to extract content
+                const sseText = xhr.responseText;
+                const parsedSSEContent = parseSSEStream(sseText);
+
+                // Store both raw SSE and parsed content
+                responseData = {
+                  _type: 'sse_stream',
+                  rawStream: sseText,
+                  parsed: parsedSSEContent,
+                };
+              } else if (contentType.includes('application/json')) {
                 responseData = JSON.parse(xhr.responseText);
               } else {
                 responseData = xhr.responseText;
