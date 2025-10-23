@@ -1,0 +1,14 @@
+# Build outputs
+.output
+.wxt
+node_modules
+dist
+*.min.js
+*.min.css
+.ladle
+
+# Test coverage
+coverage/
+
+# Logs
+*.log

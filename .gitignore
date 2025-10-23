@@ -1,4 +1,48 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+.output/
+dist/
+.wxt/
+.ladle/
+
+# Testing
+coverage/
+test-results/
+playwright-report/
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# Editor directories
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Temporary files
+*.tmp
+.cache/
+
+# Extension packages
+*.zip
+*.crx
+*.xpi
+
+# Project-specific
 thoughts/
 hack/
 .claude/
-.vscode/
