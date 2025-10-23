@@ -32,6 +32,18 @@ export default [
         setInterval: 'readonly',
         clearTimeout: 'readonly',
         clearInterval: 'readonly',
+        fetch: 'readonly',
+        Response: 'readonly',
+        Headers: 'readonly',
+        HeadersInit: 'readonly',
+        XMLHttpRequest: 'readonly',
+        XMLHttpRequestBodyInit: 'readonly',
+        Document: 'readonly',
+        CustomEvent: 'readonly',
+        EventListener: 'readonly',
+        URL: 'readonly',
+        // Chrome Extension API
+        chrome: 'readonly',
         // WXT globals
         defineBackground: 'readonly',
         defineContentScript: 'readonly',
