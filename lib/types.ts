@@ -32,3 +32,25 @@ export interface TokenUsage {
   cache_creation_input_tokens?: number;
   cache_read_input_tokens?: number;
 }
+
+export interface TokenCounts {
+  input: {
+    prompt: number;
+    promptWithBuffer: number;
+  };
+  output: {
+    thinking: number;
+    text: number;
+    total: number;
+    totalWithBuffer: number;
+  };
+  total: number;
+  totalWithBuffer: number;
+}
+
+export interface StoredCall {
+  request: InterceptedRequest;
+  response: InterceptedResponse;
+  timestamp: number;
+  tokenCounts?: TokenCounts; // Optional for backward compatibility
+}

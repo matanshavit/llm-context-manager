@@ -1,4 +1,5 @@
-import type { ClaudeApiMessage, TokenUsage } from '@/lib/types';
+import { countTokens } from '@/lib/tokenCounter';
+import type { ClaudeApiMessage, TokenUsage, TokenCounts, StoredCall } from '@/lib/types';
 
 export default defineBackground(() => {
   console.log('[LLM Context Manager] Background script initialized', {
@@ -60,6 +61,9 @@ function handleClaudeApiInterception(
 
 async function storeInterceptedData(request: unknown, response: unknown): Promise<void> {
   try {
+    // Calculate token counts
+    const tokenCounts = calculateTokenCounts(request, response);
+
     // For now, just store the last 10 intercepted calls
     // Future: Implement proper storage strategy with limits
     const stored = await chrome.storage.local.get('interceptedCalls');
@@ -69,7 +73,8 @@ async function storeInterceptedData(request: unknown, response: unknown): Promis
       request,
       response,
       timestamp: Date.now(),
-    });
+      tokenCounts, // Add token counts
+    } as StoredCall);
 
     // Keep only last 10 calls
     if (calls.length > 10) {
@@ -79,7 +84,86 @@ async function storeInterceptedData(request: unknown, response: unknown): Promis
     await chrome.storage.local.set({ interceptedCalls: calls });
 
     console.log('[LLM Context Manager] Stored intercepted call, total stored:', calls.length);
+
+    // Log token counts for debugging
+    if (tokenCounts) {
+      console.log('[LLM Context Manager] Token counts:', {
+        input: tokenCounts.input.prompt,
+        output: tokenCounts.output.total,
+        thinking: tokenCounts.output.thinking,
+        text: tokenCounts.output.text,
+        total: tokenCounts.total,
+        totalWithBuffer: tokenCounts.totalWithBuffer,
+      });
+    }
   } catch (error) {
     console.error('[LLM Context Manager] Storage error:', error);
+  }
+}
+
+// Add new function to calculate token counts
+function calculateTokenCounts(request: unknown, response: unknown): TokenCounts | null {
+  try {
+    // Extract request prompt
+    let promptText = '';
+    if (request && typeof request === 'object' && 'body' in request) {
+      const body = request.body;
+      if (typeof body === 'string') {
+        try {
+          const parsed = JSON.parse(body);
+          // Claude API sends prompt in 'prompt' field
+          promptText = parsed.prompt || '';
+        } catch {
+          // If not JSON, use raw body
+          promptText = body;
+        }
+      }
+    }
+
+    // Extract response content (thinking + text)
+    let thinkingText = '';
+    let responseText = '';
+
+    if (response && typeof response === 'object' && 'data' in response) {
+      const data = response.data;
+
+      // Check if it's parsed SSE data
+      if (data && typeof data === 'object' && '_type' in data && data._type === 'sse_stream') {
+        if ('parsed' in data && data.parsed) {
+          const parsed = data.parsed as { thinking?: string; text?: string };
+          thinkingText = parsed.thinking || '';
+          responseText = parsed.text || '';
+        }
+      }
+    }
+
+    // Count tokens for each segment
+    const promptCount = countTokens(promptText);
+    const thinkingCount = countTokens(thinkingText);
+    const textCount = countTokens(responseText);
+
+    const outputTotal = thinkingCount.tokens + textCount.tokens;
+    const outputTotalWithBuffer = thinkingCount.tokensWithBuffer + textCount.tokensWithBuffer;
+
+    const total = promptCount.tokens + outputTotal;
+    const totalWithBuffer = promptCount.tokensWithBuffer + outputTotalWithBuffer;
+
+    return {
+      input: {
+        prompt: promptCount.tokens,
+        promptWithBuffer: promptCount.tokensWithBuffer,
+      },
+      output: {
+        thinking: thinkingCount.tokens,
+        text: textCount.tokens,
+        total: outputTotal,
+        totalWithBuffer: outputTotalWithBuffer,
+      },
+      total,
+      totalWithBuffer,
+    };
+  } catch (error) {
+    console.error('[LLM Context Manager] Error calculating token counts:', error);
+    return null;
   }
 }
