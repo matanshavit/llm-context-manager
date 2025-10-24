@@ -1,6 +1,15 @@
-# My Extension
+# LLM Context Manager
 
-A Chrome browser extension built with WXT, React, TypeScript, and UnoCSS.
+Chrome extension for real-time token tracking in Claude conversations.
+
+![Token Breakdown](docs/token-breakdown.png)
+
+## Features
+
+- Real-time token counting for prompts and responses
+- Input/output token breakdown
+- Total token calculation with configurable buffer (15%)
+- Live timestamp updates
 
 ## Tech Stack
 
